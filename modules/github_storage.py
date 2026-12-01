@@ -1,4 +1,3 @@
-
 import base64
 import requests
 import streamlit as st
@@ -11,6 +10,7 @@ import streamlit as st
 def obtener_configuracion():
 
     try:
+
         token = st.secrets["GITHUB_TOKEN"]
         repositorio = st.secrets["GITHUB_REPO"]
         rama = st.secrets.get("GITHUB_BRANCH", "main")
@@ -84,7 +84,10 @@ def descargar_archivo_github(ruta):
 
     datos = respuesta.json()
 
-    # Caso 1: GitHub entrega el archivo en Base64
+    # -----------------------------------------------------
+    # CASO 1: GITHUB ENTREGA EL ARCHIVO EN BASE64
+    # -----------------------------------------------------
+
     if (
         datos.get("encoding") == "base64"
         and datos.get("content")
@@ -97,7 +100,10 @@ def descargar_archivo_github(ruta):
         if archivo_bytes:
             return archivo_bytes
 
-    # Caso 2: archivo grande o contenido no disponible
+    # -----------------------------------------------------
+    # CASO 2: ARCHIVO GRANDE O CONTENIDO NO DISPONIBLE
+    # -----------------------------------------------------
+
     download_url = datos.get("download_url")
 
     if not download_url:
@@ -146,10 +152,9 @@ def subir_archivo_github(
     """
     Sube un archivo nuevo o reemplaza uno existente.
 
-    Parámetros:
-    ruta: ubicación del archivo en GitHub.
-    contenido: contenido binario del archivo.
-    mensaje: mensaje del commit.
+    Si GitHub detecta un conflicto de SHA (HTTP 409),
+    vuelve a consultar la versión actual del archivo
+    y reintenta la operación hasta tres veces.
     """
 
     _, _, rama = obtener_configuracion()
@@ -158,7 +163,10 @@ def subir_archivo_github(
 
     headers = obtener_headers()
 
-    # Comprobar que el contenido sea binario
+    # -----------------------------------------------------
+    # VALIDAR CONTENIDO
+    # -----------------------------------------------------
+
     if isinstance(contenido, str):
 
         raise TypeError(
@@ -177,51 +185,93 @@ def subir_archivo_github(
             "El archivo seleccionado está vacío."
         )
 
-    # Consultar si el archivo ya existe
-    respuesta_actual = requests.get(
-        url,
-        headers=headers,
-        params={"ref": rama},
-        timeout=60
-    )
+    # -----------------------------------------------------
+    # CONVERTIR CONTENIDO A BASE64
+    # -----------------------------------------------------
 
-    sha = None
-
-    if respuesta_actual.status_code == 200:
-
-        sha = respuesta_actual.json().get("sha")
-
-    elif respuesta_actual.status_code != 404:
-
-        raise Exception(
-            "No se pudo verificar el archivo en GitHub: "
-            f"{respuesta_actual.status_code} - "
-            f"{respuesta_actual.text}"
-        )
-
-    # Convertir contenido a Base64
     contenido_base64 = base64.b64encode(
         contenido
     ).decode("utf-8")
 
-    datos = {
-        "message": mensaje,
-        "content": contenido_base64,
-        "branch": rama
-    }
+    # -----------------------------------------------------
+    # REINTENTAR ANTE CONFLICTOS
+    # -----------------------------------------------------
 
-    # Si existe, actualizar utilizando su SHA
-    if sha:
-        datos["sha"] = sha
+    max_intentos = 3
 
-    respuesta = requests.put(
-        url,
-        headers=headers,
-        json=datos,
-        timeout=180
-    )
+    for intento in range(max_intentos):
 
-    if respuesta.status_code not in (200, 201):
+        # Consultar la versión más reciente del archivo
+
+        respuesta_actual = requests.get(
+            url,
+            headers=headers,
+            params={"ref": rama},
+            timeout=60
+        )
+
+        sha = None
+
+        if respuesta_actual.status_code == 200:
+
+            sha = respuesta_actual.json().get("sha")
+
+        elif respuesta_actual.status_code != 404:
+
+            raise Exception(
+                "No se pudo verificar el archivo en GitHub: "
+                f"{respuesta_actual.status_code} - "
+                f"{respuesta_actual.text}"
+            )
+
+        # Preparar información para actualizar
+
+        datos = {
+            "message": mensaje,
+            "content": contenido_base64,
+            "branch": rama
+        }
+
+        # Si el archivo existe, incluir el SHA actual
+
+        if sha:
+            datos["sha"] = sha
+
+        # Enviar archivo a GitHub
+
+        respuesta = requests.put(
+            url,
+            headers=headers,
+            json=datos,
+            timeout=180
+        )
+
+        # -------------------------------------------------
+        # ACTUALIZACIÓN EXITOSA
+        # -------------------------------------------------
+
+        if respuesta.status_code in (200, 201):
+
+            return True
+
+        # -------------------------------------------------
+        # CONFLICTO DE SHA: HTTP 409
+        # -------------------------------------------------
+
+        if respuesta.status_code == 409:
+
+            if intento < max_intentos - 1:
+                continue
+
+            raise Exception(
+                "GitHub continúa detectando un conflicto "
+                "de versión después de tres intentos. "
+                "Actualiza la página e inténtalo nuevamente."
+            )
+
+        # -------------------------------------------------
+        # OTROS ERRORES
+        # -------------------------------------------------
 
         raise Exception(
             f"Error al guardar {ruta}: "
@@ -229,7 +279,7 @@ def subir_archivo_github(
             f"{respuesta.text}"
         )
 
-    return True
+    return False
 
 
 # =========================================================
