@@ -1,11 +1,14 @@
-
 import streamlit as st
 import pandas as pd
 import plotly.express as px
 import unicodedata
+
 from io import BytesIO
 
-from modules.github_storage import descargar_archivo_github
+from modules.github_storage import (
+    descargar_archivo_github,
+    obtener_fecha_ultima_actualizacion
+)
 
 
 # =====================================================
@@ -19,11 +22,27 @@ CENTRO_PUNTA_TEATINOS = "E026"
 
 
 # =====================================================
-# 2. ESTILOS
+# 2. FECHA DE ÚLTIMA ACTUALIZACIÓN
+# =====================================================
+
+try:
+
+    FECHA_ULTIMA_ACTUALIZACION = (
+        obtener_fecha_ultima_actualizacion(RUTA_PRECIOS)
+    )
+
+except Exception:
+
+    FECHA_ULTIMA_ACTUALIZACION = "No disponible"
+
+
+# =====================================================
+# 3. ESTILOS
 # =====================================================
 
 st.markdown("""
 <style>
+
 .stApp {
     background-color: #F4F7FB;
 }
@@ -33,15 +52,17 @@ st.markdown("""
     font-size: 16px;
     margin-bottom: 20px;
 }
+
 </style>
 """, unsafe_allow_html=True)
 
 
 # =====================================================
-# 3. FUNCIONES AUXILIARES
+# 4. FUNCIONES AUXILIARES
 # =====================================================
 
 def limpiar_texto(serie):
+
     return (
         serie
         .fillna("")
@@ -134,7 +155,7 @@ def unir_codigos(valores):
 
 
 # =====================================================
-# 4. CARGAR ARCHIVO DE PRECIOS
+# 5. CARGAR ARCHIVO DE PRECIOS
 # =====================================================
 
 @st.cache_data(ttl=60)
@@ -165,7 +186,7 @@ def cargar_precios():
 
 
 # =====================================================
-# 5. CARGAR MAESTRO DEL MRP
+# 6. CARGAR MAESTRO DEL MRP
 # =====================================================
 
 @st.cache_data(ttl=60)
@@ -321,7 +342,7 @@ def cargar_maestros_mrp():
 
 
 # =====================================================
-# 6. BOTÓN DE ACTUALIZACIÓN
+# 7. BOTÓN DE ACTUALIZACIÓN
 # =====================================================
 
 col_actualizar, col_estado = st.columns([1, 3])
@@ -338,7 +359,7 @@ with col_actualizar:
 
 
 # =====================================================
-# 7. CARGAR ARCHIVOS
+# 8. CARGAR ARCHIVOS
 # =====================================================
 
 try:
@@ -368,7 +389,7 @@ if datos_originales.empty:
 
 
 # =====================================================
-# 8. VALIDAR COLUMNAS
+# 9. VALIDAR COLUMNAS
 # =====================================================
 
 columnas_requeridas = [
@@ -400,7 +421,7 @@ if faltantes:
 
 
 # =====================================================
-# 9. PREPARAR ARCHIVO DE PRECIOS
+# 10. PREPARAR ARCHIVO DE PRECIOS
 # =====================================================
 
 datos = datos_originales.copy()
@@ -475,7 +496,7 @@ datos["Importe"] = convertir_numero(
 
 
 # =====================================================
-# 10. CRUCE CON EL MAESTRO DE PROVEEDORES
+# 11. CRUCE CON EL MAESTRO DE PROVEEDORES
 # =====================================================
 
 maestro_proveedores_limpio = maestro_proveedores.rename(
@@ -515,7 +536,7 @@ datos = datos.drop(
 
 
 # =====================================================
-# 11. CRUCE CON EL MAESTRO DE MATERIALES
+# 12. CRUCE CON EL MAESTRO DE MATERIALES
 # =====================================================
 
 datos = datos.merge(
@@ -550,7 +571,7 @@ datos["Clave material"] = (
 
 
 # =====================================================
-# 12. FILTRAR MOVIMIENTOS SAP
+# 13. FILTRAR MOVIMIENTOS SAP
 # =====================================================
 
 datos["Clase de movimiento"] = limpiar_texto(
@@ -586,7 +607,7 @@ if datos.empty:
 
 
 # =====================================================
-# 13. CONSOLIDAR MATERIALES Y ÓRDENES DE COMPRA
+# 14. CONSOLIDAR MATERIALES Y ÓRDENES DE COMPRA
 # =====================================================
 
 agrupacion = [
@@ -639,7 +660,7 @@ if datos_precios.empty:
 
 
 # =====================================================
-# 14. ENCABEZADO
+# 15. ENCABEZADO
 # =====================================================
 
 st.title("Evolución de precios")
@@ -657,7 +678,7 @@ encabezado = (
     'background:linear-gradient(110deg,#173B65,#245A91);'
     'padding:28px;'
     'border-radius:12px;'
-    'margin-bottom:25px;'
+    'margin-bottom:15px;'
     '">'
     '<div style="'
     'color:#DCEAF8;'
@@ -692,7 +713,31 @@ st.markdown(
 
 
 # =====================================================
-# 15. MATERIAS PRIMAS CON MAYORES VARIACIONES
+# 15.1 FECHA DE ÚLTIMA ACTUALIZACIÓN
+# =====================================================
+
+st.markdown(
+    f"""
+    <div style="
+        display: inline-block;
+        background-color: #E5EFF8;
+        color: #173F63;
+        padding: 10px 16px;
+        border-radius: 8px;
+        font-size: 15px;
+        font-weight: 600;
+        margin-top: 2px;
+        margin-bottom: 15px;
+    ">
+        📅 Última actualización: {FECHA_ULTIMA_ACTUALIZACION}
+    </div>
+    """,
+    unsafe_allow_html=True
+)
+
+
+# =====================================================
+# 16. MATERIAS PRIMAS CON MAYORES VARIACIONES
 # =====================================================
 
 st.subheader(
@@ -815,7 +860,7 @@ st.divider()
 
 
 # =====================================================
-# 16. BUSCADOR DE MATERIAS PRIMAS
+# 17. BUSCADOR DE MATERIAS PRIMAS
 # =====================================================
 
 st.subheader(
@@ -882,6 +927,7 @@ if catalogo_filtrado.empty:
 
     st.stop()
 
+
 seleccion = st.selectbox(
     "Seleccionar materia prima",
     catalogo_filtrado["Etiqueta"].tolist()
@@ -914,7 +960,7 @@ st.caption(
 
 
 # =====================================================
-# 17. INDICADORES DEL MATERIAL
+# 18. INDICADORES DEL MATERIAL
 # =====================================================
 
 col1, col2, col3 = st.columns(3)
@@ -936,7 +982,7 @@ col3.metric(
 
 
 # =====================================================
-# 18. MONEDAS DEL MATERIAL
+# 19. MONEDAS DEL MATERIAL
 # =====================================================
 
 st.subheader(
@@ -968,7 +1014,7 @@ st.caption(
 
 
 # =====================================================
-# 19. GRÁFICO DE EVOLUCIÓN DE PRECIOS
+# 20. GRÁFICO DE EVOLUCIÓN DE PRECIOS
 # =====================================================
 
 st.subheader(
@@ -1070,7 +1116,7 @@ else:
 
 
 # =====================================================
-# 20. TABLA DE DETALLE DE ÓRDENES DE COMPRA
+# 21. TABLA DE DETALLE DE ÓRDENES DE COMPRA
 # =====================================================
 
 st.subheader(
@@ -1134,7 +1180,7 @@ st.dataframe(
 
 
 # =====================================================
-# 21. PROVEEDORES SIN COINCIDENCIA
+# 22. PROVEEDORES SIN COINCIDENCIA
 # =====================================================
 
 if proveedores_sin_match:
@@ -1159,7 +1205,7 @@ if proveedores_sin_match:
 
 
 # =====================================================
-# 22. PIE DE PÁGINA
+# 23. PIE DE PÁGINA
 # =====================================================
 
 st.markdown(
@@ -1175,4 +1221,3 @@ st.markdown(
     '</div>',
     unsafe_allow_html=True
 )
-
