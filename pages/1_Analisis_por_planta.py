@@ -19,13 +19,10 @@ RUTA_MRP = "data/MRP/Planificacion_MRP.xlsm"
 # =====================================================
 
 try:
-
     FECHA_ULTIMA_ACTUALIZACION = (
         obtener_fecha_ultima_actualizacion(RUTA_MRP)
     )
-
 except Exception:
-
     FECHA_ULTIMA_ACTUALIZACION = "No disponible"
 
 
@@ -224,7 +221,9 @@ if datos_punta_teatinos.empty:
 # =====================================================
 
 datos_punta_teatinos["MMPP Activa"] = (
-    normalizar_texto(datos_punta_teatinos["MMPP Activa"])
+    normalizar_texto(
+        datos_punta_teatinos["MMPP Activa"]
+    )
 )
 
 datos_activos = datos_punta_teatinos[
@@ -272,11 +271,15 @@ datos_activos = convertir_numerico(
 )
 
 datos_activos["NS Corregido"] = (
-    normalizar_texto(datos_activos["NS Corregido"])
+    normalizar_texto(
+        datos_activos["NS Corregido"]
+    )
 )
 
 datos_activos["NS"] = (
-    normalizar_texto(datos_activos["NS"])
+    normalizar_texto(
+        datos_activos["NS"]
+    )
 )
 
 
@@ -302,26 +305,25 @@ st.html("""
         ANÁLISIS INDIVIDUAL
     </div>
 
-    <div style="
+    <h2 style="
         color: white;
         font-size: 30px;
-        font-weight: 700;
         margin-top: 10px;
         margin-bottom: 5px;
     ">
         PUNTA TEATINOS
-    </div>
+    </h2>
 
-    <div style="
+    <p style="
         color: #DCEAF7;
         margin: 0;
-        font-size: 15px;
     ">
         La Serena | Enaex Chile | Centro E026
-    </div>
+    </p>
 
 </div>
 """)
+
 
 # =====================================================
 # 10.1 FECHA DE ÚLTIMA ACTUALIZACIÓN
@@ -359,48 +361,39 @@ col_grafico, col_resumen = st.columns(
 )
 
 
-# =====================================================
-# 11.1 NIVEL DE SERVICIO: FÓRMULA EXACTA DE EXCEL
-# =====================================================
+# -----------------------------------------------------
+# 11.1 PREPARAR DATOS PARA LA FÓRMULA DE EXCEL
+# -----------------------------------------------------
 
-# Replicar las condiciones de SUMAPRODUCTO de Excel.
+# La fórmula original de Excel considera:
+# Centro = E026
+# MMPP Activa = Si
+# NS Corregido = EB, SB o BB
+# Riesgo MMPP como valor ponderador.
 
 datos_ns = datos_punta_teatinos.copy()
 
-# Centro E026
 datos_ns["Centro"] = (
-    datos_ns["Centro"]
-    .fillna("")
-    .astype(str)
-    .str.strip()
-    .str.upper()
+    normalizar_texto(datos_ns["Centro"])
 )
 
-# MMPP Activa = Si
 datos_ns["MMPP Activa"] = (
-    datos_ns["MMPP Activa"]
-    .fillna("")
-    .astype(str)
-    .str.strip()
-    .str.upper()
+    normalizar_texto(datos_ns["MMPP Activa"])
 )
 
-# NS Corregido
 datos_ns["NS Corregido"] = (
-    datos_ns["NS Corregido"]
-    .fillna("")
-    .astype(str)
-    .str.strip()
-    .str.upper()
+    normalizar_texto(datos_ns["NS Corregido"])
 )
 
-# Riesgo MMPP como valor numérico
 datos_ns["Riesgo MMPP"] = pd.to_numeric(
     datos_ns["Riesgo MMPP"],
     errors="coerce"
 ).fillna(0)
 
-# Aplicar exactamente los filtros de Excel
+
+# Aplicar exactamente el filtro de Excel:
+# Centro E026 y MMPP Activa = Si.
+
 datos_ns = datos_ns[
     (datos_ns["Centro"] == "E026")
     &
@@ -409,7 +402,7 @@ datos_ns = datos_ns[
 
 
 # -----------------------------------------------------
-# SUMAPRODUCTO EB
+# 11.2 SUMAPRODUCTO EB
 # -----------------------------------------------------
 
 riesgo_eb = datos_ns.loc[
@@ -419,7 +412,7 @@ riesgo_eb = datos_ns.loc[
 
 
 # -----------------------------------------------------
-# SUMAPRODUCTO SB
+# 11.3 SUMAPRODUCTO SB
 # -----------------------------------------------------
 
 riesgo_sb = datos_ns.loc[
@@ -429,7 +422,7 @@ riesgo_sb = datos_ns.loc[
 
 
 # -----------------------------------------------------
-# SUMAPRODUCTO BB
+# 11.4 SUMAPRODUCTO BB
 # -----------------------------------------------------
 
 riesgo_bb = datos_ns.loc[
@@ -439,7 +432,7 @@ riesgo_bb = datos_ns.loc[
 
 
 # -----------------------------------------------------
-# NUMERADOR Y DENOMINADOR
+# 11.5 NUMERADOR Y DENOMINADOR
 # -----------------------------------------------------
 
 numerador = (
@@ -447,7 +440,7 @@ numerador = (
     + 0.5 * riesgo_sb
 )
 
-denominador = (
+riesgo_total_clasificado = (
     riesgo_bb
     + riesgo_eb
     + riesgo_sb
@@ -455,13 +448,13 @@ denominador = (
 
 
 # -----------------------------------------------------
-# NIVEL DE SERVICIO FINAL
+# 11.6 NIVEL DE SERVICIO
 # -----------------------------------------------------
 
-if denominador > 0:
+if riesgo_total_clasificado > 0:
 
     nivel_servicio = (
-        numerador / denominador
+        numerador / riesgo_total_clasificado
     ) * 100
 
 else:
@@ -469,17 +462,8 @@ else:
     nivel_servicio = 0
 
 
-# =====================================================
-# 11.2 RESUMEN DEL CÁLCULO
-# =====================================================
-
-st.caption(
-    "Nivel de servicio calculado replicando la fórmula "
-    "SUMAPRODUCTO del archivo Excel."
-)
-
 # -----------------------------------------------------
-# 11.3 COBERTURA
+# 11.7 COBERTURA
 # -----------------------------------------------------
 
 cobertura_dias = pd.to_numeric(
@@ -495,9 +479,9 @@ alertas = int(
 )
 
 
-# -----------------------------------------------------
-# 11.4 GRÁFICO DE DONA PONDERADO POR RIESGO
-# -----------------------------------------------------
+# =====================================================
+# 12. GRÁFICO DE DONA PONDERADO POR RIESGO
+# =====================================================
 
 with col_grafico:
 
@@ -582,9 +566,9 @@ with col_grafico:
         )
 
 
-# -----------------------------------------------------
-# 11.5 RESUMEN DE INVENTARIO
-# -----------------------------------------------------
+# =====================================================
+# 13. RESUMEN DE INVENTARIO
+# =====================================================
 
 with col_resumen:
 
@@ -621,7 +605,7 @@ with col_resumen:
 
 
 # =====================================================
-# 12. CINCO MATERIAS PRIMAS CON MENOR STOCK
+# 14. CINCO MATERIAS PRIMAS CON MENOR STOCK
 # =====================================================
 
 st.divider()
@@ -657,7 +641,7 @@ mostrar_tabla(
 
 
 # =====================================================
-# 13. CINCO MATERIAS PRIMAS CON MENOR CONSUMO
+# 15. CINCO MATERIAS PRIMAS CON MENOR CONSUMO
 #     Y MAYOR COBERTURA
 # =====================================================
 
@@ -705,7 +689,7 @@ mostrar_tabla(
 
 
 # =====================================================
-# 14. ALERTAS DE MATERIAS PRIMAS
+# 16. ALERTAS DE MATERIAS PRIMAS
 #     CON MENOS DE 10 DÍAS DE COBERTURA
 # =====================================================
 
@@ -715,7 +699,8 @@ st.subheader("Alertas de cobertura de inventario")
 
 materias_criticas = datos_activos[
     datos_activos["Cobertura a [Días]"].notna()
-    & (
+    &
+    (
         datos_activos["Cobertura a [Días]"] < 10
     )
 ].copy()
@@ -789,7 +774,7 @@ else:
 
 
 # =====================================================
-# 15. BUSCADOR INDIVIDUAL DE MATERIAS PRIMAS
+# 17. BUSCADOR INDIVIDUAL DE MATERIAS PRIMAS
 # =====================================================
 
 st.divider()
@@ -864,7 +849,7 @@ if materiales_disponibles:
 
 
 # =====================================================
-# 16. PIE DE PÁGINA
+# 18. PIE DE PÁGINA
 # =====================================================
 
 st.divider()
