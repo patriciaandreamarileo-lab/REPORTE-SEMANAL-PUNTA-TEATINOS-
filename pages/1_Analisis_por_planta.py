@@ -284,7 +284,7 @@ datos_activos["NS"] = (
 # 10. ENCABEZADO DE PUNTA TEATINOS
 # =====================================================
 
-st.markdown("""
+st.html("""
 <div style="
     background: linear-gradient(110deg, #123454, #24669A);
     padding: 28px;
@@ -321,9 +321,31 @@ st.markdown("""
     </div>
 
 </div>
-""", unsafe_allow_html=True)
+""")
 
 
+# =====================================================
+# 10.1 FECHA DE ÚLTIMA ACTUALIZACIÓN
+# =====================================================
+
+st.markdown(
+    f"""
+    <div style="
+        display: inline-block;
+        background-color: #E5EFF8;
+        color: #173F63;
+        padding: 10px 16px;
+        border-radius: 8px;
+        font-size: 15px;
+        font-weight: 600;
+        margin-top: 2px;
+        margin-bottom: 15px;
+    ">
+        📅 Última actualización: {FECHA_ULTIMA_ACTUALIZACION}
+    </div>
+    """,
+    unsafe_allow_html=True
+)
 # =====================================================
 # 10.1 FECHA DE ÚLTIMA ACTUALIZACIÓN
 # =====================================================
