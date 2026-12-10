@@ -359,53 +359,124 @@ col_grafico, col_resumen = st.columns(
 )
 
 
-# -----------------------------------------------------
-# 11.1 CLASIFICACIÓN Y PONDERACIÓN POR RIESGO
-# -----------------------------------------------------
+# =====================================================
+# 11.1 NIVEL DE SERVICIO: FÓRMULA EXACTA DE EXCEL
+# =====================================================
 
-clasificaciones = (
-    datos_activos["NS Corregido"]
+# Replicar las condiciones de SUMAPRODUCTO de Excel.
+
+datos_ns = datos_punta_teatinos.copy()
+
+# Centro E026
+datos_ns["Centro"] = (
+    datos_ns["Centro"]
     .fillna("")
     .astype(str)
     .str.strip()
     .str.upper()
 )
 
-riesgo_eb = datos_activos.loc[
-    clasificaciones == "EB",
+# MMPP Activa = Si
+datos_ns["MMPP Activa"] = (
+    datos_ns["MMPP Activa"]
+    .fillna("")
+    .astype(str)
+    .str.strip()
+    .str.upper()
+)
+
+# NS Corregido
+datos_ns["NS Corregido"] = (
+    datos_ns["NS Corregido"]
+    .fillna("")
+    .astype(str)
+    .str.strip()
+    .str.upper()
+)
+
+# Riesgo MMPP como valor numérico
+datos_ns["Riesgo MMPP"] = pd.to_numeric(
+    datos_ns["Riesgo MMPP"],
+    errors="coerce"
+).fillna(0)
+
+# Aplicar exactamente los filtros de Excel
+datos_ns = datos_ns[
+    (datos_ns["Centro"] == "E026")
+    &
+    (datos_ns["MMPP Activa"] == "SI")
+].copy()
+
+
+# -----------------------------------------------------
+# SUMAPRODUCTO EB
+# -----------------------------------------------------
+
+riesgo_eb = datos_ns.loc[
+    datos_ns["NS Corregido"] == "EB",
     "Riesgo MMPP"
 ].sum()
 
-riesgo_sb = datos_activos.loc[
-    clasificaciones == "SB",
+
+# -----------------------------------------------------
+# SUMAPRODUCTO SB
+# -----------------------------------------------------
+
+riesgo_sb = datos_ns.loc[
+    datos_ns["NS Corregido"] == "SB",
     "Riesgo MMPP"
 ].sum()
 
-riesgo_bb = datos_activos.loc[
-    clasificaciones == "BB",
+
+# -----------------------------------------------------
+# SUMAPRODUCTO BB
+# -----------------------------------------------------
+
+riesgo_bb = datos_ns.loc[
+    datos_ns["NS Corregido"] == "BB",
     "Riesgo MMPP"
 ].sum()
 
-riesgo_total_clasificado = (
-    riesgo_eb + riesgo_sb + riesgo_bb
+
+# -----------------------------------------------------
+# NUMERADOR Y DENOMINADOR
+# -----------------------------------------------------
+
+numerador = (
+    riesgo_eb
+    + 0.5 * riesgo_sb
+)
+
+denominador = (
+    riesgo_bb
+    + riesgo_eb
+    + riesgo_sb
 )
 
 
 # -----------------------------------------------------
-# 11.2 NIVEL DE SERVICIO SEGÚN FÓRMULA DEL MRP
+# NIVEL DE SERVICIO FINAL
 # -----------------------------------------------------
 
-if riesgo_total_clasificado > 0:
+if denominador > 0:
 
     nivel_servicio = (
-        (riesgo_eb + 0.5 * riesgo_sb)
-        / riesgo_total_clasificado
+        numerador / denominador
     ) * 100
 
 else:
 
     nivel_servicio = 0
 
+
+# =====================================================
+# 11.2 RESUMEN DEL CÁLCULO
+# =====================================================
+
+st.caption(
+    "Nivel de servicio calculado replicando la fórmula "
+    "SUMAPRODUCTO del archivo Excel."
+)
 
 # -----------------------------------------------------
 # 11.3 COBERTURA
