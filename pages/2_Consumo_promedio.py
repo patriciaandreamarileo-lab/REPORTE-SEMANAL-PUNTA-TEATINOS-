@@ -539,8 +539,23 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-st.caption(
-    f"Última actualización: {FECHA_ULTIMA_ACTUALIZACION}"
+st.markdown(
+    f"""
+    <div style="
+        display: inline-block;
+        background-color: #E5EFF8;
+        color: #173F63;
+        padding: 10px 16px;
+        border-radius: 8px;
+        font-size: 15px;
+        font-weight: 600;
+        margin-top: 2px;
+        margin-bottom: 15px;
+    ">
+        📅 Última actualización: {FECHA_ULTIMA_ACTUALIZACION}
+    </div>
+    """,
+    unsafe_allow_html=True
 )
 
 st.divider()
