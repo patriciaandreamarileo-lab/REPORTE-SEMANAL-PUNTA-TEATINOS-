@@ -1,7 +1,7 @@
 import base64
 import requests
 import streamlit as st
-
+from datetime import datetime
 
 # =========================================================
 # 1. CONFIGURACIÓN
@@ -330,3 +330,67 @@ RUTA_CONSUMO = (
 RUTA_PRECIOS = (
     "data/PRECIOS/precios_punta_teatinos.xlsx"
 )
+# =========================================================
+# 5. OBTENER FECHA DE ÚLTIMA ACTUALIZACIÓN DE UN ARCHIVO
+# =========================================================
+
+@st.cache_data(ttl=300, show_spinner=False)
+def obtener_fecha_ultima_actualizacion(ruta):
+    """
+    Obtiene la fecha del último commit de un archivo
+    específico en GitHub.
+    """
+
+    try:
+        _, repositorio, rama = obtener_configuracion()
+
+        url = (
+            f"https://api.github.com/repos/"
+            f"{repositorio}/commits"
+        )
+
+        respuesta = requests.get(
+            url,
+            headers=obtener_headers(),
+            params={
+                "path": ruta,
+                "sha": rama,
+                "per_page": 1
+            },
+            timeout=30
+        )
+
+        if respuesta.status_code != 200:
+            return "No disponible"
+
+        commits = respuesta.json()
+
+        if not commits:
+            return "No disponible"
+
+        fecha = (
+            commits[0]
+            .get("commit", {})
+            .get("committer", {})
+            .get("date")
+        )
+
+        if not fecha:
+            fecha = (
+                commits[0]
+                .get("commit", {})
+                .get("author", {})
+                .get("date")
+            )
+
+        if not fecha:
+            return "No disponible"
+
+        fecha_convertida = datetime.fromisoformat(
+            fecha.replace("Z", "+00:00")
+        )
+
+        return fecha_convertida.strftime("%d-%m-%Y")
+
+    except Exception:
+        return "No disponible"
