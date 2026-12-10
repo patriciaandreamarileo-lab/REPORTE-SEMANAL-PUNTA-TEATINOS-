@@ -1,9 +1,9 @@
-
 import pandas as pd
 import streamlit as st
 import plotly.express as px
 
 from modules.mrp_reader import cargar_mrp
+from modules.github_storage import obtener_fecha_ultima_actualizacion
 
 
 # =====================================================
@@ -11,10 +11,26 @@ from modules.mrp_reader import cargar_mrp
 # =====================================================
 
 CENTRO_PUNTA_TEATINOS = "E026"
+RUTA_MRP = "data/MRP/Planificacion_MRP.xlsm"
 
 
 # =====================================================
-# 2. DISEÑO
+# 2. FECHA DE ÚLTIMA ACTUALIZACIÓN
+# =====================================================
+
+try:
+
+    FECHA_ULTIMA_ACTUALIZACION = (
+        obtener_fecha_ultima_actualizacion(RUTA_MRP)
+    )
+
+except Exception:
+
+    FECHA_ULTIMA_ACTUALIZACION = "No disponible"
+
+
+# =====================================================
+# 3. DISEÑO
 # =====================================================
 
 st.markdown("""
@@ -41,7 +57,7 @@ div[data-testid="stMetric"] {
 
 
 # =====================================================
-# 3. FUNCIONES AUXILIARES
+# 4. FUNCIONES AUXILIARES
 # =====================================================
 
 def normalizar_texto(serie):
@@ -83,7 +99,11 @@ def mostrar_tabla(df, columnas):
     ]
 
     if df.empty:
-        st.info("No hay registros disponibles para mostrar.")
+
+        st.info(
+            "No hay registros disponibles para mostrar."
+        )
+
         return
 
     st.dataframe(
@@ -94,7 +114,7 @@ def mostrar_tabla(df, columnas):
 
 
 # =====================================================
-# 4. CARGA DEL MRP DESDE GITHUB
+# 5. CARGA DEL MRP DESDE GITHUB
 # =====================================================
 
 st.title("Análisis por planta")
@@ -134,7 +154,7 @@ except Exception as error:
 
 
 # =====================================================
-# 5. VALIDACIÓN DE COLUMNAS
+# 6. VALIDACIÓN DE COLUMNAS
 # =====================================================
 
 COLUMNAS_NECESARIAS = [
@@ -171,7 +191,7 @@ if faltantes:
 
 
 # =====================================================
-# 6. FILTRAR PUNTA TEATINOS (E026)
+# 7. FILTRAR PUNTA TEATINOS (E026)
 # =====================================================
 
 datos_mrp = datos_mrp.copy()
@@ -200,7 +220,7 @@ if datos_punta_teatinos.empty:
 
 
 # =====================================================
-# 7. FILTRAR MATERIAS PRIMAS ACTIVAS
+# 8. FILTRAR MATERIAS PRIMAS ACTIVAS
 # =====================================================
 
 datos_punta_teatinos["MMPP Activa"] = (
@@ -231,7 +251,7 @@ if datos_activos.empty:
 
 
 # =====================================================
-# 8. CONVERSIÓN DE COLUMNAS NUMÉRICAS
+# 9. CONVERSIÓN DE COLUMNAS NUMÉRICAS
 # =====================================================
 
 COLUMNAS_NUMERICAS = [
@@ -261,15 +281,15 @@ datos_activos["NS"] = (
 
 
 # =====================================================
-# 9. ENCABEZADO DE PUNTA TEATINOS
+# 10. ENCABEZADO DE PUNTA TEATINOS
 # =====================================================
 
-st.html("""
+st.markdown("""
 <div style="
     background: linear-gradient(110deg, #123454, #24669A);
     padding: 28px;
     border-radius: 14px;
-    margin-bottom: 20px;
+    margin-bottom: 15px;
     color: white;
 ">
 
@@ -282,28 +302,54 @@ st.html("""
         ANÁLISIS INDIVIDUAL
     </div>
 
-    <h2 style="
+    <div style="
         color: white;
         font-size: 30px;
+        font-weight: 700;
         margin-top: 10px;
         margin-bottom: 5px;
     ">
         PUNTA TEATINOS
-    </h2>
+    </div>
 
-    <p style="
+    <div style="
         color: #DCEAF7;
         margin: 0;
+        font-size: 15px;
     ">
         La Serena | Enaex Chile | Centro E026
-    </p>
+    </div>
 
 </div>
-""")
+""", unsafe_allow_html=True)
 
 
 # =====================================================
-# 10. DISTRIBUCIÓN DEL NIVEL DE SERVICIO
+# 10.1 FECHA DE ÚLTIMA ACTUALIZACIÓN
+# =====================================================
+
+st.markdown(
+    f"""
+    <div style="
+        display: inline-block;
+        background-color: #E5EFF8;
+        color: #173F63;
+        padding: 10px 16px;
+        border-radius: 8px;
+        font-size: 15px;
+        font-weight: 600;
+        margin-top: 2px;
+        margin-bottom: 15px;
+    ">
+        📅 Última actualización: {FECHA_ULTIMA_ACTUALIZACION}
+    </div>
+    """,
+    unsafe_allow_html=True
+)
+
+
+# =====================================================
+# 11. DISTRIBUCIÓN DEL NIVEL DE SERVICIO
 # =====================================================
 
 st.divider()
@@ -315,7 +361,7 @@ col_grafico, col_resumen = st.columns(
 
 
 # -----------------------------------------------------
-# 10.1 CLASIFICACIÓN Y PONDERACIÓN POR RIESGO
+# 11.1 CLASIFICACIÓN Y PONDERACIÓN POR RIESGO
 # -----------------------------------------------------
 
 clasificaciones = (
@@ -347,7 +393,7 @@ riesgo_total_clasificado = (
 
 
 # -----------------------------------------------------
-# 10.2 NIVEL DE SERVICIO SEGÚN FÓRMULA DEL MRP
+# 11.2 NIVEL DE SERVICIO SEGÚN FÓRMULA DEL MRP
 # -----------------------------------------------------
 
 if riesgo_total_clasificado > 0:
@@ -363,7 +409,7 @@ else:
 
 
 # -----------------------------------------------------
-# 10.3 COBERTURA
+# 11.3 COBERTURA
 # -----------------------------------------------------
 
 cobertura_dias = pd.to_numeric(
@@ -380,7 +426,7 @@ alertas = int(
 
 
 # -----------------------------------------------------
-# 10.4 GRÁFICO DE DONA PONDERADO POR RIESGO
+# 11.4 GRÁFICO DE DONA PONDERADO POR RIESGO
 # -----------------------------------------------------
 
 with col_grafico:
@@ -467,7 +513,7 @@ with col_grafico:
 
 
 # -----------------------------------------------------
-# 10.5 RESUMEN DE INVENTARIO
+# 11.5 RESUMEN DE INVENTARIO
 # -----------------------------------------------------
 
 with col_resumen:
@@ -505,7 +551,7 @@ with col_resumen:
 
 
 # =====================================================
-# 11. CINCO MATERIAS PRIMAS CON MENOR STOCK
+# 12. CINCO MATERIAS PRIMAS CON MENOR STOCK
 # =====================================================
 
 st.divider()
@@ -541,7 +587,7 @@ mostrar_tabla(
 
 
 # =====================================================
-# 12. CINCO MATERIAS PRIMAS CON MENOR CONSUMO
+# 13. CINCO MATERIAS PRIMAS CON MENOR CONSUMO
 #     Y MAYOR COBERTURA
 # =====================================================
 
@@ -589,7 +635,7 @@ mostrar_tabla(
 
 
 # =====================================================
-# 13. ALERTAS DE MATERIAS PRIMAS
+# 14. ALERTAS DE MATERIAS PRIMAS
 #     CON MENOS DE 10 DÍAS DE COBERTURA
 # =====================================================
 
@@ -673,7 +719,7 @@ else:
 
 
 # =====================================================
-# 14. BUSCADOR INDIVIDUAL DE MATERIAS PRIMAS
+# 15. BUSCADOR INDIVIDUAL DE MATERIAS PRIMAS
 # =====================================================
 
 st.divider()
@@ -748,7 +794,7 @@ if materiales_disponibles:
 
 
 # =====================================================
-# 15. PIE DE PÁGINA
+# 16. PIE DE PÁGINA
 # =====================================================
 
 st.divider()
