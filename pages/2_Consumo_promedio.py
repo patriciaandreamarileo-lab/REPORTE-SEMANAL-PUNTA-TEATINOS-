@@ -1,3 +1,4 @@
+```python
 import streamlit as st
 import pandas as pd
 import plotly.express as px
@@ -8,6 +9,7 @@ from openpyxl import load_workbook
 
 from modules.github_storage import (
     descargar_archivo_github,
+    obtener_fecha_ultima_actualizacion,
     RUTA_MRP
 )
 
@@ -18,6 +20,10 @@ from modules.github_storage import (
 
 RUTA_CONSUMO = "data/CONSUMO/consumo_punta_teatinos.xlsx"
 CENTRO_PUNTA_TEATINOS = "E026"
+
+FECHA_ULTIMA_ACTUALIZACION = (
+    obtener_fecha_ultima_actualizacion(RUTA_CONSUMO)
+)
 
 
 # =====================================================
@@ -532,6 +538,10 @@ encabezado_html = (
 st.markdown(
     encabezado_html,
     unsafe_allow_html=True
+)
+
+st.caption(
+    f"Última actualización: {FECHA_ULTIMA_ACTUALIZACION}"
 )
 
 st.divider()
