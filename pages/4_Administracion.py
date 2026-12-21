@@ -58,7 +58,6 @@ st.html("""
     border-radius: 16px;
     margin-bottom: 25px;
 ">
-
     <p style="
         color: white;
         font-weight: bold;
@@ -83,9 +82,10 @@ st.html("""
         Gestión y actualización de los archivos utilizados
         en el dashboard de materias primas de Punta Teatinos.
     </p>
-
 </div>
 """)
+
+
 # =====================================================
 # 4. AUTENTICACIÓN
 # =====================================================
@@ -110,7 +110,6 @@ if not st.session_state.admin_autorizado:
     ):
 
         try:
-
             clave_correcta = st.secrets["CLAVE_SUBIDA"]
 
         except Exception:
@@ -143,7 +142,6 @@ if not st.session_state.admin_autorizado:
 col_titulo, col_cerrar = st.columns([4, 1])
 
 with col_titulo:
-
     st.success("Acceso autorizado.")
 
 with col_cerrar:
@@ -305,15 +303,17 @@ def validar_precios(archivo):
     )
 
     columnas_requeridas = [
-        "Material",
+        "Fecha documento",
         "Centro",
-        "Clase de movimiento",
-        "Fecha contabiliz.",
-        "Pedido",
-        "Moneda",
-        "Impte.mon.local",
-        "Ctd.en UM entrada",
-        "Proveedor"
+        "Documento compras",
+        "Proveedor/Centro suministrador",
+        "Posición",
+        "Material",
+        "Texto breve",
+        "Cantidad de pedido",
+        "Unidad medida pedido",
+        "Precio neto",
+        "Moneda"
     ]
 
     faltantes = [
@@ -479,9 +479,11 @@ st.divider()
 st.subheader("Actualización de precios de Punta Teatinos")
 
 st.markdown(
-    "Carga el Excel exportado desde SAP con los movimientos "
-    "de entrada de mercancías y precios de las materias primas "
-    "de Punta Teatinos."
+    "Carga el Excel exportado desde SAP con las órdenes "
+    "de compra de materias primas de Punta Teatinos. "
+    "Se utilizarán la fecha de documento, número de OC, "
+    "material, cantidad, unidad de medida, precio neto "
+    "y moneda."
 )
 
 archivo_precios = st.file_uploader(
