@@ -2,6 +2,7 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 import unicodedata
+import re
 
 from io import BytesIO
 
@@ -114,10 +115,61 @@ def normalizar_material(valor):
 
 def convertir_numero(serie):
 
+    if pd.api.types.is_numeric_dtype(serie):
+        return pd.to_numeric(serie, errors="coerce")
+
+    texto = (
+        serie.fillna("")
+        .astype(str)
+        .str.strip()
+        .str.replace("$", "", regex=False)
+        .str.replace(" ", "", regex=False)
+    )
+
+    def convertir_valor(valor):
+
+        if valor == "" or valor.lower() in [
+            "nan", "none", "nat"
+        ]:
+            return None
+
+        if "," in valor and "." in valor:
+            valor = valor.replace(".", "").replace(",", ".")
+
+        elif "," in valor:
+            valor = valor.replace(",", ".")
+
+        return valor
+
     return pd.to_numeric(
-        serie,
+        texto.apply(convertir_valor),
         errors="coerce"
     )
+
+
+def extraer_codigo_proveedor(valor):
+
+    if pd.isna(valor):
+        return ""
+
+    coincidencia = re.match(
+        r"^\s*(\d+)",
+        str(valor).strip()
+    )
+
+    return coincidencia.group(1) if coincidencia else ""
+
+
+def extraer_nombre_proveedor(valor):
+
+    if pd.isna(valor):
+        return ""
+
+    return re.sub(
+        r"^\s*\d+\s*",
+        "",
+        str(valor).strip()
+    ).strip()
 
 
 def formato_numero(valor, decimales=2):
@@ -389,24 +441,25 @@ if datos_originales.empty:
 
 
 # =====================================================
-# 9. VALIDAR COLUMNAS
+# 9. VALIDAR COLUMNAS DEL NUEVO EXCEL SAP
 # =====================================================
 
 columnas_requeridas = [
-    "Material",
+    "Fecha documento",
     "Centro",
-    "Clase de movimiento",
-    "Fecha contabiliz.",
-    "Pedido",
-    "Moneda",
-    "Impte.mon.local",
-    "Ctd.en UM entrada",
-    "Proveedor"
+    "Documento compras",
+    "Proveedor/Centro suministrador",
+    "Posición",
+    "Material",
+    "Texto breve",
+    "Cantidad de pedido",
+    "Unidad medida pedido",
+    "Precio neto",
+    "Moneda"
 ]
 
 faltantes = [
-    columna
-    for columna in columnas_requeridas
+    columna for columna in columnas_requeridas
     if columna not in datos_originales.columns
 ]
 
@@ -449,30 +502,33 @@ datos["Material"] = (
     .apply(normalizar_codigo)
 )
 
-datos["Codigo proveedor"] = (
-    datos["Proveedor"]
-    .apply(normalizar_codigo)
+datos["Pedido"] = limpiar_texto(
+    datos["Documento compras"]
 )
 
-if "Descripción material" in datos.columns:
+datos["Posición"] = limpiar_texto(
+    datos["Posición"]
+)
 
-    datos["Descripción Excel"] = limpiar_texto(
-        datos["Descripción material"]
-    )
+datos["Fecha"] = pd.to_datetime(
+    datos["Fecha documento"],
+    errors="coerce",
+    dayfirst=True
+)
 
-elif "Descripción del material" in datos.columns:
+datos["Cantidad"] = convertir_numero(
+    datos["Cantidad de pedido"]
+)
 
-    datos["Descripción Excel"] = limpiar_texto(
-        datos["Descripción del material"]
-    )
+# Precio neto se utiliza directamente.
+# No se divide por cantidad ni se utiliza el importe.
 
-else:
+datos["Precio unitario"] = convertir_numero(
+    datos["Precio neto"]
+)
 
-    datos["Descripción Excel"] = ""
-
-
-datos["Pedido"] = limpiar_texto(
-    datos["Pedido"]
+datos["Unidad medida"] = limpiar_texto(
+    datos["Unidad medida pedido"]
 )
 
 datos["Moneda"] = (
@@ -480,18 +536,22 @@ datos["Moneda"] = (
     .str.upper()
 )
 
-datos["Fecha"] = pd.to_datetime(
-    datos["Fecha contabiliz."],
-    errors="coerce",
-    dayfirst=True
+datos["Descripción Excel"] = limpiar_texto(
+    datos["Texto breve"]
 )
 
-datos["Cantidad"] = convertir_numero(
-    datos["Ctd.en UM entrada"]
+datos["Proveedor original"] = limpiar_texto(
+    datos["Proveedor/Centro suministrador"]
 )
 
-datos["Importe"] = convertir_numero(
-    datos["Impte.mon.local"]
+datos["Codigo proveedor"] = (
+    datos["Proveedor original"]
+    .apply(extraer_codigo_proveedor)
+)
+
+datos["Nombre proveedor Excel"] = (
+    datos["Proveedor original"]
+    .apply(extraer_nombre_proveedor)
 )
 
 
@@ -501,7 +561,7 @@ datos["Importe"] = convertir_numero(
 
 maestro_proveedores_limpio = maestro_proveedores.rename(
     columns={
-        "Proveedor": "Nombre proveedor"
+        "Proveedor": "Nombre proveedor MRP"
     }
 ).copy()
 
@@ -514,7 +574,8 @@ datos = datos.merge(
 
 proveedores_sin_match = (
     datos.loc[
-        datos["Nombre proveedor"].isna(),
+        datos["Nombre proveedor MRP"].isna()
+        & (datos["Codigo proveedor"] != ""),
         "Codigo proveedor"
     ]
     .drop_duplicates()
@@ -522,10 +583,23 @@ proveedores_sin_match = (
 )
 
 datos["Nombre proveedor"] = (
-    datos["Nombre proveedor"].fillna(
-        datos["Codigo proveedor"].apply(
-            lambda x: f"Proveedor no encontrado ({x})"
-        )
+    datos["Nombre proveedor MRP"]
+    .fillna("")
+    .astype(str)
+    .str.strip()
+)
+
+sin_nombre = datos["Nombre proveedor"] == ""
+
+datos.loc[sin_nombre, "Nombre proveedor"] = (
+    datos.loc[sin_nombre, "Nombre proveedor Excel"]
+)
+
+sin_nombre = datos["Nombre proveedor"] == ""
+
+datos.loc[sin_nombre, "Nombre proveedor"] = (
+    datos.loc[sin_nombre, "Codigo proveedor"].apply(
+        lambda x: f"Proveedor {x}" if x else "Proveedor sin identificación"
     )
 )
 
@@ -552,13 +626,11 @@ datos["Descripción"] = (
     .str.strip()
 )
 
-datos.loc[
-    datos["Descripción"] == "",
-    "Descripción"
-] = datos.loc[
-    datos["Descripción"] == "",
-    "Descripción Excel"
-]
+sin_descripcion = datos["Descripción"] == ""
+
+datos.loc[sin_descripcion, "Descripción"] = (
+    datos.loc[sin_descripcion, "Descripción Excel"]
+)
 
 datos = datos[
     datos["Descripción"].astype(str).str.strip() != ""
@@ -571,36 +643,29 @@ datos["Clave material"] = (
 
 
 # =====================================================
-# 13. FILTRAR MOVIMIENTOS SAP
+# 13. VALIDAR PRECIOS
 # =====================================================
-
-datos["Clase de movimiento"] = limpiar_texto(
-    datos["Clase de movimiento"]
-)
-
-datos = datos[
-    datos["Clase de movimiento"].isin(["101", "102"])
-].copy()
 
 datos = datos.dropna(
     subset=[
         "Material",
         "Fecha",
-        "Cantidad",
-        "Importe"
+        "Precio unitario"
     ]
-)
+).copy()
 
 datos = datos[
-    (datos["Cantidad"] != 0)
-    & (datos["Importe"] != 0)
+    (datos["Material"] != "")
+    & (datos["Pedido"] != "")
+    & (datos["Moneda"] != "")
+    & (datos["Precio unitario"] > 0)
 ].copy()
-
 
 if datos.empty:
 
     st.warning(
-        "No existen movimientos válidos para analizar."
+        "No existen precios unitarios válidos para analizar "
+        "en el centro E026."
     )
 
     st.stop()
@@ -613,6 +678,7 @@ if datos.empty:
 agrupacion = [
     "Clave material",
     "Pedido",
+    "Posición",
     "Moneda",
     "Codigo proveedor",
     "Nombre proveedor"
@@ -627,28 +693,29 @@ datos_precios = (
     .agg(
         Fecha=("Fecha", "min"),
         Cantidad=("Cantidad", "sum"),
-        Importe=("Importe", "sum"),
+        Precio_unitario=("Precio unitario", "first"),
+        Unidad_medida=("Unidad medida", "first"),
         Codigos_material=("Material", unir_codigos),
         Descripción=("Descripción", "first")
     )
     .reset_index()
 )
 
-datos_precios["Precio unitario"] = (
-    datos_precios["Importe"].abs()
-    / datos_precios["Cantidad"].abs()
+datos_precios = datos_precios.rename(
+    columns={
+        "Precio_unitario": "Precio unitario",
+        "Unidad_medida": "Unidad medida"
+    }
 )
 
 datos_precios = datos_precios[
-    (datos_precios["Cantidad"] != 0)
-    & (datos_precios["Precio unitario"] > 0)
-    & (datos_precios["Fecha"].notna())
+    (datos_precios["Precio unitario"] > 0)
+    & datos_precios["Fecha"].notna()
 ].copy()
 
 datos_precios = datos_precios.sort_values(
     "Fecha"
 ).reset_index(drop=True)
-
 
 if datos_precios.empty:
 
@@ -1041,6 +1108,8 @@ else:
         + detalle_grafico["Pedido"].astype(str)
         + "<br>Proveedor: "
         + detalle_grafico["Nombre proveedor"].astype(str)
+        + "<br>Posición: "
+        + detalle_grafico["Posición"].astype(str)
     )
 
     figura = px.line(
@@ -1056,6 +1125,9 @@ else:
             "Fecha de OC": True,
             "Pedido": True,
             "Nombre proveedor": True,
+            "Posición": True,
+            "Cantidad": True,
+            "Unidad medida": True,
             "Precio unitario": ":,.2f",
             "Moneda": True
         },
@@ -1133,7 +1205,10 @@ tabla_detalle = detalle[
         "Codigos_material",
         "Descripción",
         "Pedido",
+        "Posición",
         "Fecha",
+        "Cantidad",
+        "Unidad medida",
         "Precio unitario",
         "Moneda",
         "Nombre proveedor"
@@ -1145,7 +1220,10 @@ tabla_detalle = tabla_detalle.rename(
         "Codigos_material": "Código(s) de material",
         "Descripción": "Nombre del material",
         "Pedido": "N.º de OC",
-        "Fecha": "Fecha de OC (contabilización)",
+        "Posición": "Posición OC",
+        "Fecha": "Fecha de OC",
+        "Cantidad": "Cantidad de pedido",
+        "Unidad medida": "Unidad de medida",
         "Precio unitario": "Precio unitario",
         "Moneda": "Moneda",
         "Nombre proveedor": "Proveedor"
@@ -1153,21 +1231,23 @@ tabla_detalle = tabla_detalle.rename(
 )
 
 tabla_detalle = tabla_detalle.sort_values(
-    "Fecha de OC (contabilización)",
+    "Fecha de OC",
     ascending=True
 )
 
-tabla_detalle[
-    "Fecha de OC (contabilización)"
-] = (
-    tabla_detalle[
-        "Fecha de OC (contabilización)"
-    ].dt.strftime("%d-%m-%Y")
+tabla_detalle["Fecha de OC"] = (
+    tabla_detalle["Fecha de OC"]
+    .dt.strftime("%d-%m-%Y")
 )
 
 tabla_detalle["Precio unitario"] = (
-    tabla_detalle["Precio unitario"]
-    .apply(
+    tabla_detalle["Precio unitario"].apply(
+        lambda x: formato_numero(x, 2)
+    )
+)
+
+tabla_detalle["Cantidad de pedido"] = (
+    tabla_detalle["Cantidad de pedido"].apply(
         lambda x: formato_numero(x, 2)
     )
 )
