@@ -1,3 +1,4 @@
+
 import pandas as pd
 import streamlit as st
 import plotly.express as px
@@ -27,7 +28,7 @@ except Exception:
 
 
 # =====================================================
-# 3. DISEÑO
+# 3. DISEÑO GENERAL
 # =====================================================
 
 st.markdown("""
@@ -37,9 +38,10 @@ st.markdown("""
     background-color: #F4F7FB;
 }
 
-.section-title {
-    color: #173F63;
-    font-weight: 700;
+.main .block-container {
+    max-width: 1600px;
+    padding-top: 2rem;
+    padding-bottom: 2rem;
 }
 
 div[data-testid="stMetric"] {
@@ -111,7 +113,7 @@ def mostrar_tabla(df, columnas):
 
 
 # =====================================================
-# 5. CARGA DEL MRP DESDE GITHUB
+# 5. TÍTULO DE LA PÁGINA
 # =====================================================
 
 st.title("Análisis por planta")
@@ -120,6 +122,11 @@ st.markdown(
     "Análisis de planificación, consumo y nivel de servicio "
     "de materias primas de Punta Teatinos."
 )
+
+
+# =====================================================
+# 6. BOTÓN DE ACTUALIZACIÓN
+# =====================================================
 
 col_actualizar, col_estado = st.columns([1, 3])
 
@@ -134,6 +141,10 @@ with col_actualizar:
         st.cache_data.clear()
         st.rerun()
 
+
+# =====================================================
+# 7. CARGA DEL MRP DESDE GITHUB
+# =====================================================
 
 try:
 
@@ -151,7 +162,7 @@ except Exception as error:
 
 
 # =====================================================
-# 6. VALIDACIÓN DE COLUMNAS
+# 8. VALIDACIÓN DE COLUMNAS
 # =====================================================
 
 COLUMNAS_NECESARIAS = [
@@ -188,7 +199,7 @@ if faltantes:
 
 
 # =====================================================
-# 7. FILTRAR PUNTA TEATINOS (E026)
+# 9. FILTRAR PUNTA TEATINOS (E026)
 # =====================================================
 
 datos_mrp = datos_mrp.copy()
@@ -217,7 +228,7 @@ if datos_punta_teatinos.empty:
 
 
 # =====================================================
-# 8. FILTRAR MATERIAS PRIMAS ACTIVAS
+# 10. FILTRAR MATERIAS PRIMAS ACTIVAS
 # =====================================================
 
 datos_punta_teatinos["MMPP Activa"] = (
@@ -250,7 +261,7 @@ if datos_activos.empty:
 
 
 # =====================================================
-# 9. CONVERSIÓN DE COLUMNAS NUMÉRICAS
+# 11. CONVERSIÓN DE COLUMNAS NUMÉRICAS
 # =====================================================
 
 COLUMNAS_NUMERICAS = [
@@ -284,49 +295,59 @@ datos_activos["NS"] = (
 
 
 # =====================================================
-# 10. ENCABEZADO DE PUNTA TEATINOS
+# 12. ENCABEZADO PUNTA TEATINOS
 # =====================================================
 
 st.html("""
 <div style="
-    background: linear-gradient(110deg, #123454, #24669A);
-    padding: 28px;
-    border-radius: 14px;
+    background: linear-gradient(
+        110deg,
+        #287DB8 0%,
+        #1F5278 55%,
+        #183D5A 100%
+    );
+    padding: 35px 32px;
+    border-radius: 17px;
     margin-bottom: 15px;
+    min-height: 190px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
     color: white;
 ">
 
     <div style="
         font-size: 13px;
-        font-weight: bold;
+        font-weight: 800;
         letter-spacing: 2px;
-        color: #DCEAF7;
+        color: #F0F5FA;
+        margin-bottom: 22px;
     ">
-        ANÁLISIS INDIVIDUAL
+        ANÁLISIS DE INVENTARIO Y NIVEL DE SERVICIO
     </div>
 
-    <h2 style="
+    <div style="
         color: white;
         font-size: 30px;
-        margin-top: 10px;
-        margin-bottom: 5px;
+        font-weight: 800;
+        margin-bottom: 22px;
     ">
         PUNTA TEATINOS
-    </h2>
+    </div>
 
-    <p style="
-        color: #DCEAF7;
-        margin: 0;
+    <div style="
+        color: #F0F5FA;
+        font-size: 15px;
     ">
-        La Serena | Enaex Chile | Centro E026
-    </p>
+        Centro SAP: E026
+    </div>
 
 </div>
 """)
 
 
 # =====================================================
-# 10.1 FECHA DE ÚLTIMA ACTUALIZACIÓN
+# 13. FECHA DE ÚLTIMA ACTUALIZACIÓN
 # =====================================================
 
 st.markdown(
@@ -350,7 +371,7 @@ st.markdown(
 
 
 # =====================================================
-# 11. DISTRIBUCIÓN DEL NIVEL DE SERVICIO
+# 14. DISTRIBUCIÓN DEL NIVEL DE SERVICIO
 # =====================================================
 
 st.divider()
@@ -361,15 +382,20 @@ col_grafico, col_resumen = st.columns(
 )
 
 
-# -----------------------------------------------------
-# 11.1 PREPARAR DATOS PARA LA FÓRMULA DE EXCEL
-# -----------------------------------------------------
+# =====================================================
+# 14.1 PREPARAR DATOS PARA LA FÓRMULA DE EXCEL
+# =====================================================
 
-# La fórmula original de Excel considera:
+# Fórmula original:
+#
+# (EB + 0.5 * SB) / (BB + EB + SB)
+#
+# Condiciones:
 # Centro = E026
 # MMPP Activa = Si
 # NS Corregido = EB, SB o BB
-# Riesgo MMPP como valor ponderador.
+# Riesgo MMPP como ponderador.
+
 
 datos_ns = datos_punta_teatinos.copy()
 
@@ -391,8 +417,7 @@ datos_ns["Riesgo MMPP"] = pd.to_numeric(
 ).fillna(0)
 
 
-# Aplicar exactamente el filtro de Excel:
-# Centro E026 y MMPP Activa = Si.
+# Aplicar exactamente los filtros de Excel.
 
 datos_ns = datos_ns[
     (datos_ns["Centro"] == "E026")
@@ -401,9 +426,9 @@ datos_ns = datos_ns[
 ].copy()
 
 
-# -----------------------------------------------------
-# 11.2 SUMAPRODUCTO EB
-# -----------------------------------------------------
+# =====================================================
+# 14.2 SUMAPRODUCTO EB
+# =====================================================
 
 riesgo_eb = datos_ns.loc[
     datos_ns["NS Corregido"] == "EB",
@@ -411,9 +436,9 @@ riesgo_eb = datos_ns.loc[
 ].sum()
 
 
-# -----------------------------------------------------
-# 11.3 SUMAPRODUCTO SB
-# -----------------------------------------------------
+# =====================================================
+# 14.3 SUMAPRODUCTO SB
+# =====================================================
 
 riesgo_sb = datos_ns.loc[
     datos_ns["NS Corregido"] == "SB",
@@ -421,9 +446,9 @@ riesgo_sb = datos_ns.loc[
 ].sum()
 
 
-# -----------------------------------------------------
-# 11.4 SUMAPRODUCTO BB
-# -----------------------------------------------------
+# =====================================================
+# 14.4 SUMAPRODUCTO BB
+# =====================================================
 
 riesgo_bb = datos_ns.loc[
     datos_ns["NS Corregido"] == "BB",
@@ -431,9 +456,9 @@ riesgo_bb = datos_ns.loc[
 ].sum()
 
 
-# -----------------------------------------------------
-# 11.5 NUMERADOR Y DENOMINADOR
-# -----------------------------------------------------
+# =====================================================
+# 14.5 NUMERADOR Y DENOMINADOR
+# =====================================================
 
 numerador = (
     riesgo_eb
@@ -447,9 +472,9 @@ riesgo_total_clasificado = (
 )
 
 
-# -----------------------------------------------------
-# 11.6 NIVEL DE SERVICIO
-# -----------------------------------------------------
+# =====================================================
+# 14.6 NIVEL DE SERVICIO
+# =====================================================
 
 if riesgo_total_clasificado > 0:
 
@@ -462,9 +487,9 @@ else:
     nivel_servicio = 0
 
 
-# -----------------------------------------------------
-# 11.7 COBERTURA
-# -----------------------------------------------------
+# =====================================================
+# 14.7 COBERTURA
+# =====================================================
 
 cobertura_dias = pd.to_numeric(
     datos_activos["Cobertura a [Días]"],
@@ -480,7 +505,7 @@ alertas = int(
 
 
 # =====================================================
-# 12. GRÁFICO DE DONA PONDERADO POR RIESGO
+# 15. GRÁFICO DE DONA PONDERADO POR RIESGO
 # =====================================================
 
 with col_grafico:
@@ -567,7 +592,7 @@ with col_grafico:
 
 
 # =====================================================
-# 13. RESUMEN DE INVENTARIO
+# 16. RESUMEN DE INVENTARIO
 # =====================================================
 
 with col_resumen:
@@ -605,7 +630,7 @@ with col_resumen:
 
 
 # =====================================================
-# 14. CINCO MATERIAS PRIMAS CON MENOR STOCK
+# 17. CINCO MATERIAS PRIMAS CON MENOR STOCK
 # =====================================================
 
 st.divider()
@@ -641,7 +666,7 @@ mostrar_tabla(
 
 
 # =====================================================
-# 15. CINCO MATERIAS PRIMAS CON MENOR CONSUMO
+# 18. CINCO MATERIAS PRIMAS CON MENOR CONSUMO
 #     Y MAYOR COBERTURA
 # =====================================================
 
@@ -689,7 +714,7 @@ mostrar_tabla(
 
 
 # =====================================================
-# 16. ALERTAS DE MATERIAS PRIMAS
+# 19. ALERTAS DE MATERIAS PRIMAS
 #     CON MENOS DE 10 DÍAS DE COBERTURA
 # =====================================================
 
@@ -774,7 +799,7 @@ else:
 
 
 # =====================================================
-# 17. BUSCADOR INDIVIDUAL DE MATERIAS PRIMAS
+# 20. BUSCADOR INDIVIDUAL DE MATERIAS PRIMAS
 # =====================================================
 
 st.divider()
@@ -849,7 +874,7 @@ if materiales_disponibles:
 
 
 # =====================================================
-# 18. PIE DE PÁGINA
+# 21. PIE DE PÁGINA
 # =====================================================
 
 st.divider()
