@@ -7,6 +7,7 @@ import streamlit as st
 
 st.markdown("""
 <style>
+
     .stApp {
         background-color: #F4F7FB;
     }
@@ -18,19 +19,30 @@ st.markdown("""
     }
 
     /* ENCABEZADO PRINCIPAL */
+
     .hero {
-        background: linear-gradient(110deg, #153957 0%, #286B9E 100%);
+        background: linear-gradient(
+            110deg,
+            #287DB8 0%,
+            #1F5278 55%,
+            #183D5A 100%
+        );
         padding: 35px 38px;
         border-radius: 17px;
         margin-bottom: 48px;
         color: white;
+        min-height: 185px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
     }
 
     .hero-title {
         font-size: 32px;
         font-weight: 800;
         color: white;
-        margin-bottom: 8px;
+        margin-bottom: 12px;
+        letter-spacing: 0.3px;
     }
 
     .hero-subtitle {
@@ -39,6 +51,7 @@ st.markdown("""
     }
 
     /* TÍTULO DEL PANEL */
+
     .panel-title {
         font-size: 36px;
         font-weight: 800;
@@ -53,6 +66,7 @@ st.markdown("""
     }
 
     /* TARJETAS */
+
     div[data-testid="stVerticalBlockBorderWrapper"] {
         background-color: #FFFFFF;
         border: 1px solid #D9E0E8;
@@ -80,6 +94,7 @@ st.markdown("""
     }
 
     /* ENLACES */
+
     div[data-testid="stPageLink"] a {
         color: #173B5E !important;
         font-size: 15px;
@@ -88,10 +103,11 @@ st.markdown("""
     }
 
     div[data-testid="stPageLink"] a:hover {
-        color: #98643A !important;
+        color: #287DB8 !important;
     }
 
     /* PIE DE PÁGINA */
+
     .footer {
         text-align: center;
         color: #8A98A8;
@@ -100,22 +116,26 @@ st.markdown("""
         padding-top: 18px;
         border-top: 1px solid #DCE4EF;
     }
+
 </style>
 """, unsafe_allow_html=True)
 
 
 # =========================================================
-# ENCABEZADO
+# ENCABEZADO PRINCIPAL
 # =========================================================
 
 st.markdown("""
 <div class="hero">
+
     <div class="hero-title">
-        DASHBOARD DE GESTIÓN DE MATERIAS PRIMAS
+        CONTROL DE GESTIÓN PUNTA TEATINOS
     </div>
+
     <div class="hero-subtitle">
         ENAEX CHILE | Planificación, consumo y análisis de precios
     </div>
+
 </div>
 """, unsafe_allow_html=True)
 
@@ -148,7 +168,9 @@ col1, col2, col3 = st.columns(3, gap="large")
 # ---------------------------------------------------------
 
 with col1:
+
     with st.container(border=True):
+
         st.markdown("""
         <div class="card-icon">🏭</div>
 
@@ -174,7 +196,9 @@ with col1:
 # ---------------------------------------------------------
 
 with col2:
+
     with st.container(border=True):
+
         st.markdown("""
         <div class="card-icon">📊</div>
 
@@ -200,7 +224,9 @@ with col2:
 # ---------------------------------------------------------
 
 with col3:
+
     with st.container(border=True):
+
         st.markdown("""
         <div class="card-icon">📈</div>
 
