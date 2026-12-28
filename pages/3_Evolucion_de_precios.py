@@ -726,57 +726,57 @@ if datos_precios.empty:
     st.stop()
 
 
+
 # =====================================================
-# 15. ENCABEZADO
+# 15. ENCABEZADO DE LA PÁGINA
 # =====================================================
 
-st.title("Evolución de precios")
+st.html("""
+<div style="
+    background: linear-gradient(
+        110deg,
+        #287DB8 0%,
+        #1F5278 55%,
+        #183D5A 100%
+    );
+    padding: 35px 32px;
+    border-radius: 17px;
+    margin-top: 20px;
+    margin-bottom: 15px;
+    min-height: 190px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+">
 
-st.markdown(
-    '<div class="plant-description">'
-    'Análisis histórico de precios de compra de materias '
-    'primas de la planta Punta Teatinos.'
-    '</div>',
-    unsafe_allow_html=True
-)
+    <div style="
+        font-size: 13px;
+        font-weight: 800;
+        color: #F0F5FA;
+        letter-spacing: 2px;
+        margin-bottom: 22px;
+    ">
+        ANÁLISIS DE EVOLUCIÓN DE PRECIOS
+    </div>
 
-encabezado = (
-    '<div style="'
-    'background:linear-gradient(110deg,#173B65,#245A91);'
-    'padding:28px;'
-    'border-radius:12px;'
-    'margin-bottom:15px;'
-    '">'
-    '<div style="'
-    'color:#DCEAF8;'
-    'font-size:13px;'
-    'font-weight:600;'
-    'letter-spacing:1.5px;'
-    '">'
-    'ANÁLISIS INDIVIDUAL'
-    '</div>'
-    '<div style="'
-    'color:white;'
-    'font-size:30px;'
-    'font-weight:700;'
-    'margin-top:5px;'
-    '">'
-    'PUNTA TEATINOS'
-    '</div>'
-    '<div style="'
-    'color:#DCEAF8;'
-    'font-size:15px;'
-    'margin-top:5px;'
-    '">'
-    'La Serena | Enaex Chile | Centro E026'
-    '</div>'
-    '</div>'
-)
+    <div style="
+        font-size: 30px;
+        font-weight: 800;
+        color: white;
+        margin-bottom: 22px;
+    ">
+        PUNTA TEATINOS
+    </div>
 
-st.markdown(
-    encabezado,
-    unsafe_allow_html=True
-)
+    <div style="
+        font-size: 15px;
+        color: #F0F5FA;
+    ">
+        Centro SAP: E026
+    </div>
+
+</div>
+""")
 
 
 # =====================================================
@@ -801,7 +801,6 @@ st.markdown(
     """,
     unsafe_allow_html=True
 )
-
 
 # =====================================================
 # 16. MATERIAS PRIMAS CON MAYORES VARIACIONES
