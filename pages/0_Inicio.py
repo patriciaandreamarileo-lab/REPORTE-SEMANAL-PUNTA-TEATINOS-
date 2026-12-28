@@ -125,20 +125,16 @@ st.markdown("""
 # ENCABEZADO PRINCIPAL
 # =========================================================
 
-st.markdown("""
+st.html("""
 <div class="hero">
-
     <div class="hero-title">
         CONTROL DE GESTIÓN PUNTA TEATINOS
     </div>
-
     <div class="hero-subtitle">
         ENAEX CHILE | Planificación, consumo y análisis de precios
     </div>
-
 </div>
-""", unsafe_allow_html=True)
-
+""")
 
 # =========================================================
 # PANEL DE CONTROL
