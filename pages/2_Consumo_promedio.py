@@ -1,3 +1,4 @@
+
 import streamlit as st
 import pandas as pd
 import plotly.express as px
@@ -20,9 +21,12 @@ from modules.github_storage import (
 RUTA_CONSUMO = "data/CONSUMO/consumo_punta_teatinos.xlsx"
 CENTRO_PUNTA_TEATINOS = "E026"
 
-FECHA_ULTIMA_ACTUALIZACION = (
-    obtener_fecha_ultima_actualizacion(RUTA_CONSUMO)
-)
+try:
+    FECHA_ULTIMA_ACTUALIZACION = (
+        obtener_fecha_ultima_actualizacion(RUTA_CONSUMO)
+    )
+except Exception:
+    FECHA_ULTIMA_ACTUALIZACION = "No disponible"
 
 
 # =====================================================
@@ -34,6 +38,12 @@ st.markdown("""
 
 .stApp {
     background-color: #F4F7FB;
+}
+
+.main .block-container {
+    max-width: 1600px;
+    padding-top: 2rem;
+    padding-bottom: 2rem;
 }
 
 .descripcion {
@@ -325,7 +335,6 @@ with col_actualizar:
 
         cargar_consumo.clear()
         cargar_datos_mrp.clear()
-
         st.rerun()
 
 
@@ -509,7 +518,7 @@ if catalogo.empty:
 
 
 # =====================================================
-# 9. ENCABEZADO
+# 9. ENCABEZADO DE LA PÁGINA
 # =====================================================
 
 st.title("Consumo mensual de materias primas")
@@ -519,25 +528,52 @@ st.markdown(
     "de materias primas de Punta Teatinos."
 )
 
-encabezado_html = (
-    '<div style="background:linear-gradient(110deg,#153653 0%,#286B9B 100%);'
-    'padding:35px;border-radius:16px;margin-top:20px;margin-bottom:25px;">'
-    '<div style="font-size:13px;font-weight:bold;color:#FFFFFF;letter-spacing:2px;">'
-    'ANÁLISIS INDIVIDUAL'
-    '</div>'
-    '<div style="font-size:34px;font-weight:750;color:#FFFFFF;margin-top:20px;">'
-    'PUNTA TEATINOS'
-    '</div>'
-    '<div style="font-size:17px;color:#FFFFFF;margin-top:20px;">'
-    'La Serena | Enaex Chile | Centro E026'
-    '</div>'
-    '</div>'
-)
+st.html("""
+<div style="
+    background: linear-gradient(
+        110deg,
+        #287DB8 0%,
+        #1F5278 55%,
+        #183D5A 100%
+    );
+    padding: 35px 32px;
+    border-radius: 17px;
+    margin-top: 20px;
+    margin-bottom: 15px;
+    min-height: 190px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+">
 
-st.markdown(
-    encabezado_html,
-    unsafe_allow_html=True
-)
+    <div style="
+        font-size: 13px;
+        font-weight: 800;
+        color: #F0F5FA;
+        letter-spacing: 2px;
+        margin-bottom: 22px;
+    ">
+        ANÁLISIS DE CONSUMO PROMEDIO
+    </div>
+
+    <div style="
+        font-size: 30px;
+        font-weight: 800;
+        color: white;
+        margin-bottom: 22px;
+    ">
+        PUNTA TEATINOS
+    </div>
+
+    <div style="
+        font-size: 15px;
+        color: #F0F5FA;
+    ">
+        Centro SAP: E026
+    </div>
+
+</div>
+""")
 
 st.markdown(
     f"""
@@ -1052,10 +1088,6 @@ if len(consumo_mensual) >= 1:
     # 17.3 CONECTAR CONSUMO REAL Y PROYECCIÓN
     # -------------------------------------------------
 
-    # El último punto real se agrega también a la serie
-    # de proyección para que la línea naranja comience
-    # exactamente donde termina la línea azul.
-
     punto_union = pd.DataFrame([{
         "Mes": ultimo_mes,
         "Fecha": ultimo_mes.to_timestamp(),
@@ -1238,3 +1270,5 @@ st.markdown(
     """,
     unsafe_allow_html=True
 )
+
+ 
